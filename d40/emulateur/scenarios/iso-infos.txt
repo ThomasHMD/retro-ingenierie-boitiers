@@ -1,0 +1,447 @@
+# Écran d'infos › Sensibilité ISO : libellés ET valeur appliquée, ligne par ligne, en P, S, A, M (5 lignes,
+# 200 à HI 1), en mode Automatique et en scène (Portrait) (6 lignes, Auto compris). Issue 1 du dépôt public.
+# Doit rendre 0 sur le B de Nikon et sur V5.1 ; DOIT ÉCHOUER sur V5 (libellés décalés d'un cran).
+#   python3 emulateur/d40emu.py scenario iso-infos [--firmware build/V5.1/2-ensuite-processeur-B/BD400111.BIN]
+# Style par défaut (classique) : sur le B de Nikon en --style graphique, l'émulateur n'ouvre pas le mode Régler.
+# Le mode (0 P, 1 S, 2 A, 3 M, 0x09 Portrait, 0x0B Automatique) est le 1er octet du bloc 0x2D envoyé par le A
+# (0x83CE92ED, recopié en 0x83CEE4C1) ; l'ISO en cours est son 11e octet (0x83CEE4CB).
+# Libellés : FUN_000a26da, qui prépare la liste de l'écran, est appelée dans un tampon (0x83FE0000) : +0 nombre
+# de lignes, puis un pictogramme tous les 12 octets à partir de +8 (80AD Auto, 8036 200, 803C 400, 8040 800,
+# 8035 1600, 8044 HI 1). Valeur : 0x83CE957D (48 200, 54 400, 60 800, 6C 1600, 78 HI 1), Auto = bit 7 de 0x83CE957E.
+# Le faux A ne renvoie pas l'ISO choisie dans 0x2D : la liste reste ouverte après OK, « info » revient à Régler.
+# Un 0x2D qui change le mode redessine l'écran d'infos ; un 0x2D qui ne change que l'ISO laisse Régler ouvert.
+run 1M
+poke8 0x83CED0FC 0x18          # français
+run 69M
+
+# ---- P
+a 2d 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+run 30M
+press info 4M 30M
+press down 4M 50M              # Balance des blancs
+press down 4M 50M              # Sensibilité ISO
+remplir 0x83FE0000 96 0xFF
+appel 0xA26DA 0x83FE0000
+expect16 0x83FE0000 5      # nombre de lignes
+expect16 0x83fe0008 0x8036      # ligne 1 : 200
+expect16 0x83fe0014 0x803c      # ligne 2 : 400
+expect16 0x83fe0020 0x8040      # ligne 3 : 800
+expect16 0x83fe002c 0x8035      # ligne 4 : 1600
+expect16 0x83fe0038 0x8044      # ligne 5 : HI 1
+press ok 4M 30M
+png liste-p.png
+press info 4M 30M
+# ligne 1, 200
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press ok 4M 40M
+expect8 0x83CE957D 0x48
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 2, 400
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x54
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 3, 800
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x60
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 4, 1600
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x6c
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 5, HI 1
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x78
+expect8 0x83CE957E 0x00
+press info 4M 30M
+
+# ---- S
+a 2d 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+run 30M
+press info 4M 30M
+remplir 0x83FE0000 96 0xFF
+appel 0xA26DA 0x83FE0000
+expect16 0x83FE0000 5      # nombre de lignes
+expect16 0x83fe0008 0x8036      # ligne 1 : 200
+expect16 0x83fe0014 0x803c      # ligne 2 : 400
+expect16 0x83fe0020 0x8040      # ligne 3 : 800
+expect16 0x83fe002c 0x8035      # ligne 4 : 1600
+expect16 0x83fe0038 0x8044      # ligne 5 : HI 1
+press ok 4M 30M
+png liste-s.png
+press info 4M 30M
+# ligne 1, 200
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press ok 4M 40M
+expect8 0x83CE957D 0x48
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 2, 400
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x54
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 3, 800
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x60
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 4, 1600
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x6c
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 5, HI 1
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x78
+expect8 0x83CE957E 0x00
+press info 4M 30M
+
+# ---- A
+a 2d 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+run 30M
+press info 4M 30M
+remplir 0x83FE0000 96 0xFF
+appel 0xA26DA 0x83FE0000
+expect16 0x83FE0000 5      # nombre de lignes
+expect16 0x83fe0008 0x8036      # ligne 1 : 200
+expect16 0x83fe0014 0x803c      # ligne 2 : 400
+expect16 0x83fe0020 0x8040      # ligne 3 : 800
+expect16 0x83fe002c 0x8035      # ligne 4 : 1600
+expect16 0x83fe0038 0x8044      # ligne 5 : HI 1
+press ok 4M 30M
+png liste-a.png
+press info 4M 30M
+# ligne 1, 200
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press ok 4M 40M
+expect8 0x83CE957D 0x48
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 2, 400
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x54
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 3, 800
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x60
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 4, 1600
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x6c
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 5, HI 1
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x78
+expect8 0x83CE957E 0x00
+press info 4M 30M
+
+# ---- M
+a 2d 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+run 30M
+press info 4M 30M
+remplir 0x83FE0000 96 0xFF
+appel 0xA26DA 0x83FE0000
+expect16 0x83FE0000 5      # nombre de lignes
+expect16 0x83fe0008 0x8036      # ligne 1 : 200
+expect16 0x83fe0014 0x803c      # ligne 2 : 400
+expect16 0x83fe0020 0x8040      # ligne 3 : 800
+expect16 0x83fe002c 0x8035      # ligne 4 : 1600
+expect16 0x83fe0038 0x8044      # ligne 5 : HI 1
+press ok 4M 30M
+png liste-m.png
+press info 4M 30M
+# ligne 1, 200
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press ok 4M 40M
+expect8 0x83CE957D 0x48
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 2, 400
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x54
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 3, 800
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x60
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 4, 1600
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x6c
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 5, HI 1
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x78
+expect8 0x83CE957E 0x00
+press info 4M 30M
+
+# ---- Automatique
+a 2d 0B 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+run 30M
+press info 4M 30M
+remplir 0x83FE0000 96 0xFF
+appel 0xA26DA 0x83FE0000
+expect16 0x83FE0000 6      # nombre de lignes
+expect16 0x83fe0008 0x80ad      # ligne 1 : Auto
+expect16 0x83fe0014 0x8036      # ligne 2 : 200
+expect16 0x83fe0020 0x803c      # ligne 3 : 400
+expect16 0x83fe002c 0x8040      # ligne 4 : 800
+expect16 0x83fe0038 0x8035      # ligne 5 : 1600
+expect16 0x83fe0044 0x8044      # ligne 6 : HI 1
+press ok 4M 30M
+png liste-auto.png
+press info 4M 30M
+# ligne 2, 200
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x48
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 3, 400
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x54
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 4, 800
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x60
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 5, 1600
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x6c
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 6, HI 1
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x78
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 1, Auto : l'ISO en cours est mise à 200 (sinon choisir Auto ne change rien), on remonte d'un cran
+a 2d 0B 00 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+run 30M
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press up 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x00
+expect8 0x83CE957E 0x80
+press info 4M 30M
+
+# ---- Portrait (scène)
+a 2d 09 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+run 30M
+press info 4M 30M
+remplir 0x83FE0000 96 0xFF
+appel 0xA26DA 0x83FE0000
+expect16 0x83FE0000 6      # nombre de lignes
+expect16 0x83fe0008 0x80ad      # ligne 1 : Auto
+expect16 0x83fe0014 0x8036      # ligne 2 : 200
+expect16 0x83fe0020 0x803c      # ligne 3 : 400
+expect16 0x83fe002c 0x8040      # ligne 4 : 800
+expect16 0x83fe0038 0x8035      # ligne 5 : 1600
+expect16 0x83fe0044 0x8044      # ligne 6 : HI 1
+press ok 4M 30M
+png liste-portrait.png
+press info 4M 30M
+# ligne 2, 200
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x48
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 3, 400
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x54
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 4, 800
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x60
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 5, 1600
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x6c
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 6, HI 1
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press down 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x78
+expect8 0x83CE957E 0x00
+press info 4M 30M
+# ligne 1, Auto : l'ISO en cours est mise à 200 (sinon choisir Auto ne change rien), on remonte d'un cran
+a 2d 09 00 00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+run 30M
+poke8 0x83CE957D 0x00
+poke8 0x83CE957E 0x00
+press ok 4M 30M
+press up 4M 50M
+press ok 4M 40M
+expect8 0x83CE957D 0x00
+expect8 0x83CE957E 0x80
+press info 4M 30M

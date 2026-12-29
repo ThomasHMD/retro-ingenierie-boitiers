@@ -473,10 +473,12 @@ def build(sortie=None, dossier=RECETTES):
     return 0
 
 
-V5 = PROJET / 'build' / 'V5'
+V5 = PROJET / 'build' / 'V5.1'     # V5 (flashée en octobre 2026) reste telle quelle dans build/V5/
 V5_A = V5 / '1-en-premier-processeur-A'     # A 1.12 de Thomas (CONFIG › Version du firmware : A 1.12, B 1.11)
 V5_B = V5 / '2-ensuite-processeur-B'
-LISEZMOI_V5 = """V5 : Programmes réels (Sujet rapide, Portrait, Street, Profondeur, Piqué max), en P seulement.
+LISEZMOI_V5 = """V5.1 : V5 (Programmes réels en P) + correction des libellés ISO de l'écran d'infos (issue 1).
+Construite en décembre 2026, essayée dans l'émulateur, jamais flashée.
+Le A est identique à celui de V5 (même fichier).
 Deux flashs, dans l'ordre, chacun avec une carte qui ne contient que ce fichier, à la racine :
   1. 1-en-premier-processeur-A/AD400112.BIN : mise à jour du A (le boîtier doit marcher comme avant ensuite :
      faire une photo en P avant de continuer) ;
@@ -487,16 +489,17 @@ Retour à Nikon : choisir Programme › Standard, puis flasher firmware/AD400112
 
 
 def programmes():
-    """build/V5/ : la paire à flasher pour que Programme agisse, dans l'ordre : le A 1.12 patché
+    """build/V5.1/ : la paire à flasher pour que Programme agisse, dans l'ordre : le A 1.12 patché
     (patchs/a-programmes-112.json, outils/programmes_a.py), puis le B de la V4 + l'étape 9
     (patchs/pipboy-9-programme-a.json)."""
-    v1 = json.loads((PATCHS / 'v1.json').read_text(encoding='utf-8'))
+    v1 = [p for nom in ('menu-pipboy', 'preglages-v1')       # v1.json, sans supposer qu'il a été refait
+          for p in json.loads((PATCHS / f'{nom}.json').read_text(encoding='utf-8'))['patchs']]
     e9 = json.loads((PATCHS / 'pipboy-9-programme-a.json').read_text(encoding='utf-8'))
-    doc = {'description': 'V5 : V4 + étape 9 (Programme envoyé au A, en P) ; à flasher après le A de la V5 (V5/1-en-premier-processeur-A/)',
-           'patchs': v1['patchs'] + e9['patchs']}
-    (PATCHS / 'v5-programmes.json').write_text(json.dumps(doc, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    doc = {'description': 'V5.1 : V5 + correction de l\'écran d\'infos › ISO (issue 1) ; à flasher après le A (V5.1/1-en-premier-processeur-A/)',
+           'patchs': v1 + e9['patchs']}
+    (PATCHS / 'v5.1-programmes.json').write_text(json.dumps(doc, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     code = 0
-    for j, dest in (('a-programmes-112.json', V5_A), ('v5-programmes.json', V5_B)):
+    for j, dest in (('a-programmes-112.json', V5_A), ('v5.1-programmes.json', V5_B)):
         r = subprocess.run([sys.executable, str(PROJET / 'patch.py'), str(PATCHS / j), '--sortie', str(dest)],
                            capture_output=True, text=True)
         print(r.stdout + r.stderr, end='')

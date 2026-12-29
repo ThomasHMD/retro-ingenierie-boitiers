@@ -482,6 +482,8 @@ POS_HAUT = 0x15C528 + RAM        # 7 lignes sous le titre (x 88, y 43…211) : c
 POS_SOUS = 0x15C560 + RAM        # 5 lignes sous le sous-titre (y 71…183) : écrans à fil d'Ariane (C11, C13)
 ISO_SENS = 0x159960              # menu Sensibilité ISO (devient ISO mini)
 ISO_SENS_ENTREE = 0x146316
+INFOS_ISO = 0xA26E4              # écran d'infos (FUN_000a26da) : LDI:32 #en-tête ISO, R4 ne sert qu'à lire +0x1C
+ADR_ISO_ORIG = 0x146320          # écran 32 : LDI:32 #liste d'origine (entrée Automatique), non patché
 ISO_MAXI = 0x15AA10
 ISO_VITESSE = 0x15A970
 ECRAN_PROG, ECRAN_ISO, ECRAN_SOMBRE, ECRAN_MARCHE = 70, 71, 72, 73   # écrans « Mon menu » recyclés
@@ -882,6 +884,12 @@ def etape_menus(b):
     patchs.append(remplace(b, ISO_SENS + 0x18, struct.pack('>II', 0x15C520 + RAM, 0x159980 + RAM),
                            struct.pack('>II', POS_SOUS, 0x159990 + RAM),
                            'ISO mini : choix serrés sous le sous-titre, liste à partir de l\'entrée 200'))
+    # issue 1 : l'écran d'infos lit les entrées 1 à 5 (P, S, A, M) ou 0 à 5 (Auto, scènes) de cette même liste, en
+    # dur. Il doit garder la liste d'origine : son « en-tête » devient ADR_ISO_ORIG - 0x1C, dont le +0x1C est
+    # l'ancien pointeur, déjà présent dans le code de l'écran 32 (rien à écrire de plus).
+    assert mot(b, ADR_ISO_ORIG, 4) == struct.pack('>I', 0x159980 + RAM)
+    patchs.append(remplace(b, INFOS_ISO, struct.pack('>I', ISO_SENS + RAM), struct.pack('>I', ADR_ISO_ORIG - 0x1C),
+                           'écran d\'infos › ISO : libellés lus dans la liste d\'origine, pas dans celle d\'ISO mini (issue 1)'))
 
     # écrans recyclés (70 à 73 : « Mon menu › Choisir les rubriques »)
     for ecran, entree_f, action in ((ECRAN_PROG, lab['prog_entree'], 0x130EE4),
@@ -1889,6 +1897,9 @@ def self_test():
     desc = PLANCHES + 12 * PLANCHE_VAL
     assert struct.unpack('>I', b[desc + 8 - BASE:][:4])[0] == GLYPHES
     assert b[GLYPHES - BASE:GLYPHES - BASE + 21 * 400] == orig.b[0x27107C - BASE:0x27107C - BASE + 21 * 400]
+    # écran d'infos (issue 1) : le pointeur qu'il lit, à travers tous les patchs, est la liste d'origine
+    hdr = struct.unpack('>I', b[INFOS_ISO - BASE:][:4])[0]
+    assert struct.unpack('>I', b[hdr + 0x1C - BASE:][:4])[0] == 0x159980 + RAM
     # code : pas de chevauchement avec les textes
     code = code_menus(disposition()).octets()
     assert CODE + len(code) <= TEXTES

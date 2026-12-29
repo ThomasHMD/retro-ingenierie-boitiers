@@ -63,6 +63,7 @@ Chaque fichier flashé reçoit un numéro. Les dossiers `build/v1/` et `build/v1
 | V3 | V2 + navigation du bandeau (◀ ▶ entre les onglets, ▲ en haut de liste) | avec bandeau, `eecb`, `8e6d2604…` | octobre : navigation validée ; chiffres de l'écran d'infos illisibles ; lot de test DSC_6258-6316 |
 | V4 | V3 + chiffres de l'écran d'infos lisibles, mode Régler recoloré | `build/v1/`, `2a61`, `4adb3b3e…` ; repli `b0eb`, `78a8b5d1…` | non |
 | V5 | V4 + Programme réel, en P : A 1.12 patché puis B avec l'étape 9 | `build/V5/` : A `ee7d`, `45a686a7…` ; B `14b3`, `bfa6eb0b…` | octobre au soir, A puis B : « tout semble ok » ; test en conditions réelles en octobre |
+| V5.1 | V5 + correction des libellés ISO de l'écran d'infos (issue 1) : un mot en `0xA26E4` | `build/V5.1/` : A `ee7d`, `45a686a7…` (identique à V5) ; B `11ca`, `22972463…` | construite en décembre 2026, essayée dans l'émulateur, jamais flashée |
 
 ## Historique : la V4 (octobre 2026)
 

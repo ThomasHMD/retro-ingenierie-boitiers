@@ -178,6 +178,17 @@
    "texte": "ISO mini : choix serrés sous le sous-titre, liste à partir de l'entrée 200"
   },
   {
+   "offset": "0x626e4",
+   "avant": {
+    "sha256": "5113c0220ffd7cf43cbdf55d3ff811f23fd1a862635fad005ee4eaa8c505e4d8",
+    "longueur": 4
+   },
+   "apres": {
+    "hex": "00146304"
+   },
+   "texte": "écran d'infos › ISO : libellés lus dans la liste d'origine, pas dans celle d'ISO mini (issue 1)"
+  },
+  {
    "offset": "0x11698c",
    "avant": {
     "sha256": "68549be0fa01b4c0925571fcb8ff7b0bc005f7863adc1889ab09d13b00ada046",

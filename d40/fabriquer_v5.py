@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Fabrique la V5 du D40 (5 looks, menu Pip-Boy, Programmes réels en P) à partir du firmware officiel de Nikon.
+"""Fabrique la V5.1 du D40 (5 looks, menu Pip-Boy, Programmes réels en P) à partir du firmware officiel de Nikon.
+
+V5.1 = V5 + la correction des libellés ISO de l'écran d'infos (issue 1). Vérifiée dans l'émulateur, pas encore
+flashée sur un boîtier. `--version 5` refait la V5, flashée par l'auteur mais avec ce défaut.
 
 Entrées : les deux téléchargements de Nikon, tels quels ou déjà extraits (l'ordre ne compte pas).
   - firmware A 1.12 : paquet « F-D40-V112W.exe » (https://downloadcenter.nikonimglib.com/en/download/fw/6.html),
@@ -9,15 +12,15 @@ Entrées : les deux téléchargements de Nikon, tels quels ou déjà extraits (l
 Les .exe sont des archives RAR auto-extractibles : elles s'ouvrent avec `unar` (brew install unar) ou `7z`, sans
 rien exécuter. Un .bin déjà extrait est pris tel quel.
 
-    python3 d40/fabriquer_v5.py <F-D40-V112W.exe ou AD400112.bin> <d40v111en.exe ou BD400111.bin> [--sortie DOSSIER]
+    python3 d40/fabriquer_v5.py <F-D40-V112W.exe ou AD400112.bin> <d40v111en.exe ou BD400111.bin> [--version 5] [--sortie DOSSIER]
 
 Ce que fait le script :
   1. retrouve AD400112.bin et BD400111.bin, vérifie leur sha256 (ceux de Nikon, rien d'autre n'est accepté) et les
      range dans d40/firmware/ (hors git), où tous les outils du dossier d40/ les cherchent ;
-  2. applique d40/patchs/a-programmes-112.json au A et d40/patchs/v5-programmes.json au B (patch.py : octets
+  2. applique d40/patchs/a-programmes-112.json au A et d40/patchs/v5.1-programmes.json au B (patch.py : octets
      d'origine vérifiés par leur empreinte, CRC recalculé) ;
-  3. écrit d40/build/V5/1-en-premier-processeur-A/AD400112.BIN et 2-ensuite-processeur-B/BD400111.BIN, puis
-     vérifie qu'ils ont exactement les sha256 de la V5 flashée et testée par l'auteur.
+  3. écrit d40/build/V5.1/1-en-premier-processeur-A/AD400112.BIN et 2-ensuite-processeur-B/BD400111.BIN, puis
+     vérifie qu'ils ont exactement les sha256 de référence.
 Code de sortie 0 seulement si les deux empreintes sont les bonnes.
 """
 import argparse
@@ -33,15 +36,23 @@ ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import patch as patchpy  # noqa: E402
 
-V5 = {  # nom du fichier : (firmware d'origine, patchs, sous-dossier, sha256 attendu, CRC attendu)
-    'AD400112.BIN': ('A112', 'a-programmes-112.json', '1-en-premier-processeur-A',
-                     '45a686a71b65d964390c3d6d1095fd6e9bd5467d87bfa55b34e663b3ac8f9df2', 'ee7d'),
-    'BD400111.BIN': ('B', 'v5-programmes.json', '2-ensuite-processeur-B',
-                     'bfa6eb0b0e528cbc4bed37ff12c884b95029d1e5d85093e0dc43bb58c9efd1ba', '14b3'),
+A = ('A112', 'a-programmes-112.json', '1-en-premier-processeur-A',   # le même A dans la V5 et la V5.1
+     '45a686a71b65d964390c3d6d1095fd6e9bd5467d87bfa55b34e663b3ac8f9df2', 'ee7d')
+VERSIONS = {   # version : {nom du fichier : (firmware d'origine, patchs, sous-dossier, sha256 attendu, CRC attendu)}
+    '5.1': {'AD400112.BIN': A,
+            'BD400111.BIN': ('B', 'v5.1-programmes.json', '2-ensuite-processeur-B',
+                             '22972463697103d905af317b915c9f029a62904112cefd4fde8f6f7a3b572b96', '11ca')},
+    '5': {'AD400112.BIN': A,
+          'BD400111.BIN': ('B', 'v5-programmes.json', '2-ensuite-processeur-B',
+                           'bfa6eb0b0e528cbc4bed37ff12c884b95029d1e5d85093e0dc43bb58c9efd1ba', '14b3')},
 }
-LISEZMOI = """V5 du D40 : 5 looks (Soft = Hasselblad, Vivid = Classic Chrome, More Vivid = Positive, Portrait = Tri-X,
+AVIS = {'5.1': "V5.1 : libellés ISO de l'écran d'infos corrigés. Vérifiée dans l'émulateur, pas encore flashée sur un boîtier.\n"
+               "Depuis la V5, seul le B change (le A est identique) : un seul flash, l'étape 2.",
+        '5': "ATTENTION : la V5 affiche des libellés ISO décalés sur l'écran d'infos. Prendre la V5.1."}
+LISEZMOI = """{v} du D40 : 5 looks (Soft = Hasselblad, Vivid = Classic Chrome, More Vivid = Positive, Portrait = Tri-X,
 Black And White = HP5), menu Pip-Boy, Programmes réels en P (Sujet rapide, Portrait, Street, Profondeur, Piqué max).
 Pour un D40 en A 1.12 et B 1.11 (CONFIG > Version du firmware).
+{avis}
 Deux flashs, dans l'ordre, chacun avec une carte qui ne contient que ce fichier, à la racine :
   1. 1-en-premier-processeur-A/AD400112.BIN : mise à jour du A (le boîtier doit marcher comme avant ensuite :
      faire une photo en P avant de continuer) ;
@@ -95,8 +106,10 @@ def trouver(entrees):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('entrees', nargs='+', help='paquets Nikon (.exe) ou firmwares extraits (.bin)')
-    ap.add_argument('--sortie', default=str(ICI / 'build' / 'V5'))
+    ap.add_argument('--version', choices=sorted(VERSIONS), default='5.1')
+    ap.add_argument('--sortie', help='défaut : d40/build/V<version>/')
     a = ap.parse_args()
+    nom_version = f'V{a.version}'
     trouves = trouver(a.entrees)
     for cle in ('A112', 'B'):
         if cle not in trouves:
@@ -109,10 +122,10 @@ def main():
         if not chemin.is_file() or chemin.read_bytes() != b:
             chemin.write_bytes(b)
         print(f'original {cle:<4} {chemin.name} : sha256 conforme, rangé dans {patchpy.FIRMWARE}')
-    sortie = Path(a.sortie)
+    sortie = Path(a.sortie) if a.sortie else ICI / 'build' / nom_version
     ok = True
     sommes = {}
-    for nom, (cle, fichier, sous, attendu, crc) in V5.items():
+    for nom, (cle, fichier, sous, attendu, crc) in VERSIONS[a.version].items():
         doc = json.loads((ICI / 'patchs' / fichier).read_text(encoding='utf-8'))
         assert doc.get('firmware', 'B') == cle, f'{fichier} : firmware {doc.get("firmware", "B")} au lieu de {cle}'
         mod = bytes(patchpy.appliquer(patchpy.charger_original(cle), doc['patchs']))
@@ -124,13 +137,13 @@ def main():
         bon = s == attendu and mod[-2:].hex() == crc and patchpy.crc16_xmodem(mod) == 0
         ok &= bon
         print(f'{sous}/{nom} : {len(doc["patchs"])} patchs, CRC {mod[-2:].hex()}, sha256 {s} '
-              f'{"= V5 de référence" if bon else "DIFFÉRENT DE LA V5 DE RÉFÉRENCE"}')
-    (sortie / 'LISEZMOI.txt').write_text(LISEZMOI.format(a=sommes['AD400112.BIN'], b=sommes['BD400111.BIN']),
+              f'{f"= {nom_version} de référence" if bon else f"DIFFÉRENT DE LA {nom_version} DE RÉFÉRENCE"}')
+    (sortie / 'LISEZMOI.txt').write_text(LISEZMOI.format(v=nom_version, avis=AVIS[a.version], a=sommes['AD400112.BIN'], b=sommes['BD400111.BIN']),
                                          encoding='utf-8')
     if not ok:
         print('ÉCHEC : ne pas flasher ces fichiers')
         return 1
-    print(f'V5 prête dans {sortie} (lire LISEZMOI.txt et d40/README.md avant de flasher)')
+    print(f'{nom_version} prête dans {sortie} (lire LISEZMOI.txt et d40/README.md avant de flasher)')
     return 0
 
 
